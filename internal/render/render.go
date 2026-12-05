@@ -18,7 +18,8 @@ var files embed.FS
 var templates = template.Must(template.ParseFS(files, "templates/*.tmpl"))
 
 type Options struct {
-	Port int // default 8080
+	Port     int  // default 8080
+	BuildEnv bool // mount the build secret "env" as /app/.env while installing and building
 }
 
 // Dockerfile renders a Dockerfile for the plan.
@@ -30,9 +31,10 @@ func Dockerfile(p providers.Plan, opts Options) ([]byte, error) {
 		opts.Port = 8080
 	}
 	return execute("Dockerfile.tmpl", struct {
-		Plan providers.Plan
-		Port int
-	}{p, opts.Port})
+		Plan     providers.Plan
+		Port     int
+		BuildEnv bool
+	}{p, opts.Port, opts.BuildEnv})
 }
 
 // Dockerignore renders a .dockerignore file.
