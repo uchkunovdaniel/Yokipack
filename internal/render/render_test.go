@@ -52,6 +52,26 @@ func TestDockerfile(t *testing.T) {
 			plan: providers.Plan{Image: nodeImage, Run: "npm start"},
 			opts: Options{Port: 3000},
 		},
+		{
+			name: "build-env",
+			plan: providers.Plan{
+				Image:        nodeImage,
+				InstallFiles: []string{"package.json", "package-lock.json"},
+				Install:      "npm ci",
+				Build:        "npm run build",
+				Run:          "npm run preview -- --host 0.0.0.0 --port $PORT",
+			},
+			opts: Options{BuildEnv: true},
+		},
+		{
+			name: "build-env-build-only",
+			plan: providers.Plan{
+				Image: nodeImage,
+				Build: "npm run build",
+				Run:   "node build",
+			},
+			opts: Options{BuildEnv: true},
+		},
 	}
 
 	for _, tt := range tests {

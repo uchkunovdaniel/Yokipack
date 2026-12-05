@@ -166,6 +166,29 @@ ignore, err := yokipack.RenderIgnore()
 `Render` returns an error if the plan has no image or run command, or if a
 value would break the Dockerfile (for example a newline).
 
+`BuildEnv: true` runs the install and build steps with a build secret named `env` mounted as
+`/app/.env`, so tools that read `.env` while building (Vite, SvelteKit's `$env/static/private`, Next.js)
+see the variables without them ending up in an image layer:
+
+```sh
+podman build --secret id=env,src=.env --build-arg YOKIFY_ENV=<a value that changes with .env> .
+```
+
+The layer cache ignores what is inside a secret, so the Dockerfile declares `ARG YOKIFY_ENV`
+just before the first step that mounts it. Pass `--build-arg YOKIFY_ENV=<a value that changes
+when the variables do>` so changed values rebuild those steps. The argument shows in the image
+history, so pass a keyed hash (HMAC) of the file rather than the values or a plain hash of them.
+
+A few things to keep in mind:
+
+- Values a build compiles in (SvelteKit's `$env/static/*`, `VITE_*`, `NEXT_PUBLIC_*`) end up in
+  the image's built files. Real secrets belong in values read at runtime, such as SvelteKit's
+  `$env/dynamic/private`.
+- The generated `.dockerignore` already leaves `.env` and `.env.*` out, so `COPY . .` doesn't
+  copy a local `.env` into the image.
+- Write `$` in the file as `\$` (dotenv-expand style), as Yōkify does, so tools that expand
+  variables keep it as is. A shell that reads the file with `. /app/.env` sees `\$` instead.
+
 ## Development
 
 ```sh

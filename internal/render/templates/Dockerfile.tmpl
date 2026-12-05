@@ -6,12 +6,18 @@ COPY {{ . }} ./{{ . }}
 {{- end }}
 {{- end }}
 {{- if .Plan.Install }}
-RUN {{ .Plan.Install }}
+{{- if .BuildEnv }}
+ARG YOKIFY_ENV
+{{- end }}
+RUN {{ if .BuildEnv }}--mount=type=secret,id=env,target=/app/.env {{ end }}{{ .Plan.Install }}
 {{- end }}
 
 COPY . .
 {{- if .Plan.Build }}
-RUN {{ .Plan.Build }}
+{{- if and .BuildEnv (not .Plan.Install) }}
+ARG YOKIFY_ENV
+{{- end }}
+RUN {{ if .BuildEnv }}--mount=type=secret,id=env,target=/app/.env {{ end }}{{ .Plan.Build }}
 {{- end }}
 
 ENV PORT={{ .Port }}
